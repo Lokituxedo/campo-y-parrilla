@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administración - Campo & Parrilla</title>
+<style>
+body{font-family:system-ui;margin:0;background:#f5f5f5;color:#111}
+header{background:#171717;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
+main{padding:20px;max-width:1100px;margin:auto}
+input,select,button{padding:10px;margin:4px 0;width:100%;border-radius:8px;border:1px solid #ccc}
+button{background:#C1272D;color:#fff;border:0;font-weight:700;cursor:pointer}
+table{width:100%;border-collapse:collapse;background:#fff;margin-top:16px}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+.actions{display:flex;gap:6px}
+.actions button{width:auto;padding:8px 10px}
+</style>
+</head>
+<body>
+<header>
+  <b>Panel Campo & Parrilla</b>
+  <button onclick="logout()" style="width:auto">Salir</button>
+</header>
+
+<main>
+  <section id="loginSection">
+    <h2>Iniciar sesión</h2>
+    <input id="user" placeholder="Usuario">
+    <input id="password" type="password" placeholder="Contraseña">
+    <button onclick="login()">Entrar</button>
+  </section>
+
+  <section id="panel" style="display:none">
+    <h2>Productos</h2>
+
+    <input id="name" placeholder="Nombre del producto">
+    <input id="price" type="number" placeholder="Precio en CLP">
+    <input id="image" placeholder="URL de imagen">
+    <button onclick="createProduct()">Crear producto</button>
+
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Nombre</th><th>Precio</th><th>Activo</th><th>Acciones</th></tr>
+      </thead>
+      <tbody id="productRows"></tbody>
+    </table>
+
+    <h2>Pedidos</h2>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Cliente</th><th>Teléfono</th><th>Dirección</th><th>Total</th><th>Pago</th><th>Estado</th></tr>
+      </thead>
+      <tbody id="orderRows"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+async function login() {
+  const response = await fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user: user.value, password: password.value })
+  });
+
+  if (response.ok) {
+    loginSection.style.display = 'none';
+    panel.style.display = 'block';
+    loadData();
+  } else {
+    alert('Credenciales incorrectas');
+  }
+}
+
+async function logout() {
+  await fetch('/api/logout', { method: 'POST' });
+  location.reload();
+}
+
+async function loadData() {
+  await loadProducts();
+  await loadOrders();
+}
+
+async function loadProducts() {
+  const products = await (await fetch('/api/admin/products')).json();
+
+  productRows.innerHTML = products.map(product => `
+    <tr>
+      <td>${product.id}</td>
+      <td>${product.name}</td>
+      <td>$${product.price.toLocaleString('es-CL')}</td>
+      <td>${product.active ? 'Sí' : 'No'}</td>
+      <td>
+        <div class="actions">
+          <button onclick="toggleProduct(${product.id}, ${product.active ? 0 : 1})">
+            ${product.active ? 'Desactivar' : 'Activar'}
+          </button>
+          <button onclick="deleteProduct(${product.id})">Eliminar</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function createProduct() {
+  const response = await fetch('/api/admin/products', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name.value, price: price.value, image: image.value })
+  });
+
+  const data = await response.json();
+  if (!response.ok) return alert(data.error);
+
+  name.value = '';
+  price.value = '';
+  image.value = '';
+  loadProducts();
+}
+
+async function toggleProduct(id, active) {
+  const products = await (await fetch('/api/admin/products')).json();
+  const product = products.find(item => item.id === id);
+
+  await fetch(`/api/admin/products/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      active
+    })
+  });
+
+  loadProducts();
+}
+
+async function deleteProduct(id) {
+  if (!confirm('¿Eliminar este producto?')) return;
+
+  await fetch(`/api/admin/products/${id}`, { method: 'DELETE' });
+  loadProducts();
+}
+
+async function loadOrders() {
+  const orders = await (await fetch('/api/admin/orders')).json();
+
+  orderRows.innerHTML = orders.map(order => `
+    <tr>
+      <td>${order.id}</td>
+      <td>${order.customer_name || '—'}</td>
+      <td>${order.phone || '—'}</td>
+      <td>${order.address || '—'}</td>
+      <td>$${order.total.toLocaleString('es-CL')}</td>
+      <td>${order.payment_status || 'pendiente'}</td>
+      <td>
+        <select onchange="changeStatus(${order.id}, this.value)">
+          ${['nuevo','preparando','enviado','entregado','cancelado','pagado'].map(status => `
+            <option value="${status}" ${order.status === status ? 'selected' : ''}>${status}</option>
+          `).join('')}
+        </select>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function changeStatus(id, status) {
+  await fetch(`/api/admin/orders/${id}/status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+}
+</script>
+</body>
+</html>
