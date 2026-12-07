@@ -1,0 +1,8 @@
+{
+  "name": "Campo & Parrilla — Arica",
+  "description": "Tienda de carnes premium del sur y huevos de granja en Arica con pago vía Mercado Pago, retiro en local, delivery propio y panel de administración.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

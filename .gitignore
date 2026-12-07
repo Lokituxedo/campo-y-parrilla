@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+campo.db
+campo.db-*
+*.db
+*.db-wal
+*.db-shm
+
+# Export antiguo de AI Studio (backend viejo con credenciales por defecto).
+# Movido fuera de public/ para no servirse ni subirse al repo.
+_legacy/
