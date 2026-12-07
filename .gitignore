@@ -15,3 +15,6 @@ campo.db-*
 # Export antiguo de AI Studio (backend viejo con credenciales por defecto).
 # Movido fuera de public/ para no servirse ni subirse al repo.
 _legacy/
+
+# Resumen local con credenciales: NO subir a GitHub.
+RESUMEN_SYNC_GITHUB.md
